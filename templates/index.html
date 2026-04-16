@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Tic-Tac-Toe AI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #111111;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, sans-serif;
+            color: white;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        header h1 { font-size: 32px; font-weight: bold; }
+        header h1 span { color: #F97316; }
+        header p { font-size: 12px; color: #555; margin-top: 4px; }
+
+        .main {
+            display: grid;
+            grid-template-columns: auto 280px;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .left {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .scores {
+            display: flex;
+            gap: 12px;
+        }
+
+        .score-box {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 10px 24px;
+            text-align: center;
+        }
+
+        .score-box .label { font-size: 11px; color: #555; text-transform: uppercase; letter-spacing: 1px; }
+        .score-box .number { font-size: 26px; font-weight: bold; color: white; margin-top: 2px; }
+        .score-box.player .number { color: #F97316; }
+        .score-box.ai-score .number { color: #3B82F6; }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 110px);
+            grid-template-rows: repeat(3, 110px);
+            gap: 10px;
+        }
+
+        .cell {
+            width: 110px;
+            height: 110px;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 14px;
+            font-size: 48px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            color: white;
+        }
+
+        .cell:hover:not(.taken) {
+            background: #222;
+            border-color: #F97316;
+            transform: scale(1.04);
+        }
+
+        .cell.x { color: #F97316; border-color: #F97316; background: #1f1208; }
+        .cell.o { color: #3B82F6; border-color: #3B82F6; background: #080f1f; }
+        .cell.winner { animation: pulse 0.6s ease infinite alternate; }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.08); }
+        }
+
+        .status {
+            font-size: 16px;
+            color: #aaa;
+            min-height: 24px;
+        }
+
+        .status.win { color: #F97316; font-weight: bold; }
+        .status.lose { color: #3B82F6; font-weight: bold; }
+        .status.draw { color: #888; font-weight: bold; }
+
+        .new-game {
+            background: #F97316;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 40px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .new-game:hover { background: #ea6c0a; transform: scale(1.02); }
+
+        .right {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .stats-title {
+            font-size: 10px;
+            color: #444;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .stat-item { display: flex; flex-direction: column; gap: 4px; }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-label { font-size: 12px; color: #555; }
+        .stat-value { font-size: 14px; font-weight: bold; color: white; }
+
+        .mini-bar-bg {
+            background: #222;
+            border-radius: 4px;
+            height: 4px;
+            overflow: hidden;
+        }
+
+        .mini-bar-fill {
+            height: 4px;
+            border-radius: 4px;
+            background: #F97316;
+            width: 0%;
+            transition: width 0.6s ease;
+        }
+
+        .divider { border: none; border-top: 1px solid #222; }
+
+        .efficiency-box {
+            background: #111;
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .efficiency-box .eff-label { font-size: 11px; color: #444; margin-bottom: 6px; }
+
+        .efficiency-box .eff-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #F97316;
+        }
+
+        .bar-wrap {
+            background: #222;
+            border-radius: 6px;
+            height: 6px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 6px;
+            background: linear-gradient(90deg, #F97316, #f59e0b);
+            border-radius: 6px;
+            width: 0%;
+            transition: width 0.8s ease;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Tic-Tac-<span>Toe</span></h1>
+    <p>AI uses Minimax + Alpha-Beta Pruning</p>
+</header>
+
+<div class="main">
+    <div class="left">
+        <div class="scores">
+            <div class="score-box player">
+                <div class="label">Sen</div>
+                <div class="number" id="score-x">0</div>
+            </div>
+            <div class="score-box">
+                <div class="label">Berabere</div>
+                <div class="number" id="score-d">0</div>
+            </div>
+            <div class="score-box ai-score">
+                <div class="label">AI</div>
+                <div class="number" id="score-o">0</div>
+            </div>
+        </div>
+
+        <div class="board" id="board">
+            {% for i in range(9) %}
+            <button class="cell" onclick="makeMove({{ i }})" id="cell-{{ i }}"></button>
+            {% endfor %}
+        </div>
+
+        <div class="status" id="status">Senin sıran</div>
+        <button class="new-game" onclick="restart()">Yeni Oyun</button>
+    </div>
+
+    <div class="right">
+        <div class="stats-title">Alpha-Beta Pruning Statistics</div>
+
+        <div class="stat-item">
+            <div class="stat-row">
+                <span class="stat-label">Minimax nodes</span>
+                <span class="stat-value" id="s1">0</span>
+            </div>
+            <div class="mini-bar-bg"><div class="mini-bar-fill" id="b1"></div></div>
+        </div>
+
+        <div class="stat-item">
+            <div class="stat-row">
+                <span class="stat-label">Alpha-Beta nodes</span>
+                <span class="stat-value" id="s2">0</span>
+            </div>
+            <div class="mini-bar-bg"><div class="mini-bar-fill" id="b2" style="background:#3B82F6"></div></div>
+        </div>
+
+        <div class="stat-item">
+            <div class="stat-row">
+                <span class="stat-label">Prune trigger count</span>
+                <span class="stat-value" id="s3">0</span>
+            </div>
+            <div class="mini-bar-bg"><div class="mini-bar-fill" id="b3" style="background:#a855f7"></div></div>
+        </div>
+
+        <div class="stat-item">
+            <div class="stat-row">
+                <span class="stat-label">Nodes skipped</span>
+                <span class="stat-value" id="s4">0</span>
+            </div>
+            <div class="mini-bar-bg"><div class="mini-bar-fill" id="b4" style="background:#22c55e"></div></div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="efficiency-box">
+            <div class="eff-label">Efficiency Gain</div>
+            <div class="eff-value" id="eff">%0</div>
+            <div class="bar-wrap">
+                <div class="bar-fill" id="progress"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let gameOver = false;
+    let scores = {x: 0, o: 0, draw: 0};
+    let maxNodes = 1;
+
+    function updateBoard(board, aiMove) {
+        for (let i = 0; i < 9; i++) {
+            const cell = document.getElementById("cell-" + i);
+            if (board[i] === "X") {
+                cell.textContent = "X";
+                cell.classList.add("x", "taken");
+            } else if (board[i] === "O") {
+                cell.textContent = "O";
+                cell.classList.add("o", "taken");
+            }
+        }
+    }
+
+    function updateStats(stats) {
+        const mn = stats.minimax_nodes;
+        const ab = stats.alpha_beta_nodes;
+        const pt = stats.alpha_cuts + stats.beta_cuts;
+        const ns = stats.nodes_skipped;
+        maxNodes = Math.max(maxNodes, mn);
+
+        document.getElementById("s1").textContent = mn;
+        document.getElementById("s2").textContent = ab;
+        document.getElementById("s3").textContent = pt;
+        document.getElementById("s4").textContent = ns;
+
+        document.getElementById("b1").style.width = (mn / maxNodes * 100) + "%";
+        document.getElementById("b2").style.width = (ab / maxNodes * 100) + "%";
+        document.getElementById("b3").style.width = (pt / maxNodes * 100) + "%";
+        document.getElementById("b4").style.width = (ns / maxNodes * 100) + "%";
+
+        document.getElementById("progress").style.width = stats.efficiency + "%";
+        document.getElementById("eff").textContent = "%" + stats.efficiency;
+    }
+
+    function updateScores(status) {
+        if (status.includes("Kazandın")) {
+            scores.x++;
+            document.getElementById("score-x").textContent = scores.x;
+            document.getElementById("status").className = "status win";
+        } else if (status.includes("AI kazandı")) {
+            scores.o++;
+            document.getElementById("score-o").textContent = scores.o;
+            document.getElementById("status").className = "status lose";
+        } else if (status.includes("Berabere")) {
+            scores.draw++;
+            document.getElementById("score-d").textContent = scores.draw;
+            document.getElementById("status").className = "status draw";
+        }
+    }
+
+    async function makeMove(i) {
+        if (gameOver) return;
+        const res = await fetch("/move", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({index: i})
+        });
+        const data = await res.json();
+        if (data.error) return;
+        updateBoard(data.board, data.ai_move);
+        document.getElementById("status").textContent = data.status;
+        updateStats(data.stats);
+        if (data.status !== "Senin sıran") {
+            updateScores(data.status);
+            gameOver = true;
+        }
+    }
+
+    async function restart() {
+        gameOver = false;
+        maxNodes = 1;
+        const res = await fetch("/restart", {method: "POST"});
+        const data = await res.json();
+        for (let i = 0; i < 9; i++) {
+            const cell = document.getElementById("cell-" + i);
+            cell.textContent = "";
+            cell.className = "cell";
+        }
+        document.getElementById("status").className = "status";
+        document.getElementById("status").textContent = "Senin sıran";
+        updateStats(data.stats);
+    }
+</script>
+</body>
+</html>
